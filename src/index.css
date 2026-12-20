@@ -1,0 +1,381 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ==========================================================================
+   App Themes: default (untouched Tailwind), dark, and custom (JS CSS vars)
+   ========================================================================== */
+
+html[data-color-scheme="dark"] {
+  color-scheme: dark;
+  --app-bg: #0b1220;
+  --app-surface: #131c2e;
+  --app-surface-translucent: rgba(19, 28, 46, 0.94);
+  --app-surface-alt: #1e293b;
+  --app-surface-hover: #283548;
+  --app-border: #2a374c;
+  --app-border-subtle: #1e2a3c;
+  --app-text: #f8fafc;
+  --app-text-soft: #cbd5e1;
+  --app-text-muted: #94a3b8;
+  --app-text-subtle: #64748b;
+  --app-primary: #0f766e;
+  --app-primary-hover: #14b8a6;
+  --app-primary-text: #ffffff;
+  --app-primary-soft: rgba(20, 184, 166, 0.16);
+  --app-primary-soft-hover: rgba(20, 184, 166, 0.24);
+  --app-primary-border: rgba(45, 212, 191, 0.35);
+  --app-primary-ink: #5eead4;
+  --app-secondary: #e2e8f0;
+  --app-secondary-hover: #f8fafc;
+  --app-secondary-text: #0f172a;
+  --app-ring: #14b8a6;
+}
+
+html[data-color-scheme="custom"][data-theme-tone="dark"] {
+  color-scheme: dark;
+}
+
+html[data-color-scheme="custom"][data-theme-tone="light"] {
+  color-scheme: light;
+}
+
+/* Shared semantic surface, border, text & accent mapping for dark and custom modes */
+html[data-color-scheme="dark"] body,
+html[data-color-scheme="custom"] body,
+html[data-color-scheme="dark"] .bg-slate-50,
+html[data-color-scheme="custom"] .bg-slate-50 {
+  background-color: var(--app-bg);
+  color: var(--app-text);
+}
+
+html[data-color-scheme="dark"] .bg-slate-50\/90,
+html[data-color-scheme="custom"] .bg-slate-50\/90,
+html[data-color-scheme="dark"] .bg-slate-50\/60,
+html[data-color-scheme="custom"] .bg-slate-50\/60 {
+  background-color: var(--app-surface-alt);
+}
+
+html[data-color-scheme="dark"] .bg-white,
+html[data-color-scheme="custom"] .bg-white {
+  background-color: var(--app-surface);
+}
+
+html[data-color-scheme="dark"] .bg-white\/95,
+html[data-color-scheme="custom"] .bg-white\/95 {
+  background-color: var(--app-surface-translucent);
+}
+
+html[data-color-scheme="dark"] .bg-white\/60,
+html[data-color-scheme="custom"] .bg-white\/60 {
+  background-color: var(--app-surface-alt);
+}
+
+html[data-color-scheme="dark"] .bg-slate-100,
+html[data-color-scheme="custom"] .bg-slate-100 {
+  background-color: var(--app-surface-alt);
+}
+
+html[data-color-scheme="dark"] [role="tablist"] [role="tab"][aria-selected="true"].bg-white,
+html[data-color-scheme="custom"][data-theme-tone="dark"] [role="tablist"] [role="tab"][aria-selected="true"].bg-white {
+  background-color: var(--app-surface-hover);
+  box-shadow: 0 0 0 1px var(--app-border);
+}
+
+html[data-color-scheme="dark"] .hover\:bg-slate-50:hover,
+html[data-color-scheme="custom"] .hover\:bg-slate-50:hover,
+html[data-color-scheme="dark"] .hover\:bg-slate-100:hover,
+html[data-color-scheme="custom"] .hover\:bg-slate-100:hover,
+html[data-color-scheme="dark"] .bg-slate-200,
+html[data-color-scheme="custom"] .bg-slate-200,
+html[data-color-scheme="dark"] .hover\:bg-slate-200:hover,
+html[data-color-scheme="custom"] .hover\:bg-slate-200:hover {
+  background-color: var(--app-surface-hover);
+}
+
+html[data-color-scheme="dark"] .bg-slate-300,
+html[data-color-scheme="custom"] .bg-slate-300 {
+  background-color: var(--app-border);
+}
+
+/* Borders & Dividers */
+html[data-color-scheme="dark"] .border-slate-100,
+html[data-color-scheme="custom"] .border-slate-100 {
+  border-color: var(--app-border-subtle);
+}
+
+html[data-color-scheme="dark"] .border-slate-200,
+html[data-color-scheme="custom"] .border-slate-200,
+html[data-color-scheme="dark"] .border-slate-300,
+html[data-color-scheme="custom"] .border-slate-300,
+html[data-color-scheme="dark"] .hover\:border-slate-300:hover,
+html[data-color-scheme="custom"] .hover\:border-slate-300:hover {
+  border-color: var(--app-border);
+}
+
+html[data-color-scheme="dark"] .divide-slate-200 > :not(:first-child),
+html[data-color-scheme="custom"] .divide-slate-200 > :not(:first-child),
+html[data-color-scheme="dark"] .divide-slate-100 > :not(:first-child),
+html[data-color-scheme="custom"] .divide-slate-100 > :not(:first-child) {
+  border-color: var(--app-border);
+}
+
+/* Text Hierarchy */
+html[data-color-scheme="dark"] .text-slate-900,
+html[data-color-scheme="custom"] .text-slate-900,
+html[data-color-scheme="dark"] .text-slate-800,
+html[data-color-scheme="custom"] .text-slate-800,
+html[data-color-scheme="dark"] .hover\:text-slate-900:hover,
+html[data-color-scheme="custom"] .hover\:text-slate-900:hover {
+  color: var(--app-text);
+}
+
+html[data-color-scheme="dark"] .text-slate-700,
+html[data-color-scheme="custom"] .text-slate-700,
+html[data-color-scheme="dark"] .text-slate-600,
+html[data-color-scheme="custom"] .text-slate-600,
+html[data-color-scheme="dark"] .hover\:text-slate-700:hover,
+html[data-color-scheme="custom"] .hover\:text-slate-700:hover {
+  color: var(--app-text-soft);
+}
+
+html[data-color-scheme="dark"] .text-slate-500,
+html[data-color-scheme="custom"] .text-slate-500 {
+  color: var(--app-text-muted);
+}
+
+html[data-color-scheme="dark"] .text-slate-400,
+html[data-color-scheme="custom"] .text-slate-400,
+html[data-color-scheme="dark"] .text-slate-300,
+html[data-color-scheme="custom"] .text-slate-300 {
+  color: var(--app-text-subtle);
+}
+
+/* Primary Accent (bg-teal-700, soft badges, links, focus rings) */
+html[data-color-scheme="dark"] .bg-teal-700,
+html[data-color-scheme="custom"] .bg-teal-700,
+html[data-color-scheme="dark"] .bg-teal-600,
+html[data-color-scheme="custom"] .bg-teal-600 {
+  background-color: var(--app-primary);
+}
+
+html[data-color-scheme="dark"] .bg-teal-700.text-white,
+html[data-color-scheme="custom"] .bg-teal-700.text-white,
+html[data-color-scheme="dark"] .bg-teal-600.text-white,
+html[data-color-scheme="custom"] .bg-teal-600.text-white {
+  color: var(--app-primary-text);
+}
+
+html[data-color-scheme="dark"] .hover\:bg-teal-800:hover,
+html[data-color-scheme="custom"] .hover\:bg-teal-800:hover,
+html[data-color-scheme="dark"] .hover\:bg-teal-700:hover,
+html[data-color-scheme="custom"] .hover\:bg-teal-700:hover {
+  background-color: var(--app-primary-hover);
+}
+
+html[data-color-scheme="dark"] .bg-teal-50,
+html[data-color-scheme="custom"] .bg-teal-50,
+html[data-color-scheme="dark"] .hover\:bg-teal-50\/40:hover,
+html[data-color-scheme="custom"] .hover\:bg-teal-50\/40:hover {
+  background-color: var(--app-primary-soft);
+}
+
+html[data-color-scheme="dark"] .bg-teal-100,
+html[data-color-scheme="custom"] .bg-teal-100,
+html[data-color-scheme="dark"] .hover\:bg-teal-100:hover,
+html[data-color-scheme="custom"] .hover\:bg-teal-100:hover {
+  background-color: var(--app-primary-soft-hover);
+}
+
+html[data-color-scheme="dark"] .text-teal-700,
+html[data-color-scheme="custom"] .text-teal-700,
+html[data-color-scheme="dark"] .text-teal-800,
+html[data-color-scheme="custom"] .text-teal-800,
+html[data-color-scheme="dark"] .text-teal-900,
+html[data-color-scheme="custom"] .text-teal-900,
+html[data-color-scheme="dark"] .text-teal-300,
+html[data-color-scheme="custom"] .text-teal-300 {
+  color: var(--app-primary-ink);
+}
+
+html[data-color-scheme="dark"] .border-teal-200,
+html[data-color-scheme="custom"] .border-teal-200,
+html[data-color-scheme="dark"] .border-teal-300,
+html[data-color-scheme="custom"] .border-teal-300 {
+  border-color: var(--app-primary-border);
+}
+
+html[data-color-scheme="dark"] .border-teal-600,
+html[data-color-scheme="custom"] .border-teal-600,
+html[data-color-scheme="dark"] .hover\:border-teal-600:hover,
+html[data-color-scheme="custom"] .hover\:border-teal-600:hover {
+  border-color: var(--app-primary);
+}
+
+html[data-color-scheme="dark"] .ring-teal-600,
+html[data-color-scheme="custom"] .ring-teal-600 {
+  --tw-ring-color: var(--app-ring);
+}
+
+html[data-color-scheme="dark"] .focus\:ring-teal-600:focus,
+html[data-color-scheme="custom"] .focus\:ring-teal-600:focus {
+  --tw-ring-color: var(--app-ring);
+}
+
+/* Secondary Accent (bg-slate-900 buttons, active sidebar nav, active filter chips) */
+html[data-color-scheme="dark"] .bg-slate-900,
+html[data-color-scheme="custom"] .bg-slate-900 {
+  background-color: var(--app-secondary);
+}
+
+html[data-color-scheme="dark"] .bg-slate-900.text-white,
+html[data-color-scheme="custom"] .bg-slate-900.text-white {
+  color: var(--app-secondary-text);
+}
+
+html[data-color-scheme="dark"] .bg-slate-900.text-white .text-slate-300,
+html[data-color-scheme="custom"] .bg-slate-900.text-white .text-slate-300 {
+  color: var(--app-secondary-text);
+  opacity: 0.78;
+}
+
+html[data-color-scheme="dark"] .bg-slate-900.text-white .text-teal-300,
+html[data-color-scheme="custom"] .bg-slate-900.text-white .text-teal-300 {
+  color: var(--app-secondary-text);
+  opacity: 0.9;
+}
+
+html[data-color-scheme="dark"] .border-slate-900,
+html[data-color-scheme="custom"] .border-slate-900 {
+  border-color: var(--app-secondary);
+}
+
+html[data-color-scheme="dark"] .hover\:bg-slate-800:hover,
+html[data-color-scheme="custom"] .hover\:bg-slate-800:hover {
+  background-color: var(--app-secondary-hover);
+}
+
+/* Keep switch knobs and Google icon circles crisp white regardless of theme */
+html[data-color-scheme="dark"] [role="switch"] span.rounded-full,
+html[data-color-scheme="custom"] [role="switch"] span.rounded-full,
+html[data-color-scheme="dark"] .theme-keep-white,
+html[data-color-scheme="custom"] .theme-keep-white {
+  background-color: #ffffff;
+}
+
+/* Semantic Status & Alert Contrast in Dark Mode (stock dark + dark custom backgrounds) */
+html[data-theme-tone="dark"] .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+html[data-theme-tone="dark"] .border-red-200 {
+  border-color: rgba(248, 113, 113, 0.35);
+}
+html[data-theme-tone="dark"] .text-red-800,
+html[data-theme-tone="dark"] .text-red-700,
+html[data-theme-tone="dark"] .text-red-600 {
+  color: #fca5a5;
+}
+html[data-theme-tone="dark"] .hover\:bg-red-50:hover,
+html[data-theme-tone="dark"] .hover\:bg-red-100:hover {
+  background-color: rgba(239, 68, 68, 0.24);
+}
+
+html[data-theme-tone="dark"] .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.15);
+}
+html[data-theme-tone="dark"] .border-emerald-200 {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+html[data-theme-tone="dark"] .text-emerald-700,
+html[data-theme-tone="dark"] .text-emerald-800 {
+  color: #6ee7b7;
+}
+
+html[data-theme-tone="dark"] .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.15);
+}
+html[data-theme-tone="dark"] .border-amber-200 {
+  border-color: rgba(251, 191, 36, 0.35);
+}
+html[data-theme-tone="dark"] .text-amber-700,
+html[data-theme-tone="dark"] .text-amber-800 {
+  color: #fcd34d;
+}
+
+/* Form controls stay readable across dark and custom themes */
+html[data-color-scheme="dark"] input,
+html[data-color-scheme="dark"] select,
+html[data-color-scheme="dark"] textarea,
+html[data-color-scheme="custom"] input,
+html[data-color-scheme="custom"] select,
+html[data-color-scheme="custom"] textarea {
+  color: var(--app-text);
+}
+
+html[data-color-scheme="dark"] input::placeholder,
+html[data-color-scheme="dark"] textarea::placeholder,
+html[data-color-scheme="custom"] input::placeholder,
+html[data-color-scheme="custom"] textarea::placeholder {
+  color: var(--app-text-muted);
+}
+
+html[data-color-scheme="dark"] select option,
+html[data-color-scheme="custom"] select option {
+  background-color: var(--app-surface);
+  color: var(--app-text);
+}
+
+/* Native color picker polish */
+input[type="color"].theme-color-picker {
+  padding: 0;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 0.75rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="color"].theme-color-picker::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+input[type="color"].theme-color-picker::-webkit-color-swatch {
+  border: none;
+  border-radius: 0.55rem;
+}
+
+input[type="color"].theme-color-picker::-moz-color-swatch {
+  border: none;
+  border-radius: 0.55rem;
+}

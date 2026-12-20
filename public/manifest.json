@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "ClearSweep Field",
+  "short_name": "ClearSweep",
+  "description": "Capture, organize, and annotate photos of cleaned areas, upload to Google Drive, and send daily client summaries.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#f8fafc",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

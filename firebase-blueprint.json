@@ -1,0 +1,522 @@
+{
+  "entities": {
+    "OrganizationConfig": {
+      "title": "OrganizationConfig",
+      "description": "Singleton organization document (/organization/primary) identifying the single company owner and optional root Drive folder.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the single owner, or 'pending' until the new owner signs in after a transfer.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "driveRootFolderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "driveRootFolderUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "ownerEmail", "ownerName", "createdAt", "updatedAt"]
+    },
+    "TeamManager": {
+      "title": "TeamManager",
+      "description": "Manager account added by the single owner; doc ID is normalized email key for O(1) RBAC checks.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "addedByEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "email",
+        "active",
+        "addedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ManagerProfile": {
+      "title": "ManagerProfile",
+      "description": "Personal account settings and paired Google Drive root folder metadata for an owner or manager.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the staff member.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "driveRootFolderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "driveRootFolderUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "email", "displayName", "updatedAt"]
+    },
+    "CleaningSite": {
+      "title": "CleaningSite",
+      "description": "A client job site configured by staff with rooms/areas and auto-send email schedule (sends only on days a report/photo is logged).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "siteAddress": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "clientEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "crewLead": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "serviceDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "areas": {
+          "type": "array",
+          "description": "Bounded list (max 30) of room/area objects with id, name, checklistDone, checklistNote."
+        },
+        "dailySummaryEnabled": {
+          "type": "boolean"
+        },
+        "summarySendTime": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "maxLength": 5
+        },
+        "summaryTimezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "summaryDays": {
+          "type": "array",
+          "description": "Deprecated optional field kept for backward compatibility with existing records."
+        },
+        "driveFolderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "driveFolderUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "lastSummarySentAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "clientName",
+        "siteAddress",
+        "clientEmail",
+        "crewLead",
+        "serviceDate",
+        "areas",
+        "dailySummaryEnabled",
+        "summarySendTime",
+        "summaryTimezone",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CleanerMember": {
+      "title": "CleanerMember",
+      "description": "Cleaner account added or removed by the owner or a manager; doc ID is normalized email key.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "roleTitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "assignedSiteIds": {
+          "type": "array",
+          "description": "Bounded list (max 50) of site IDs assigned to this cleaner. Empty means all sites."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "email",
+        "active",
+        "assignedSiteIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PhotoSubmission": {
+      "title": "PhotoSubmission",
+      "description": "Cleaned-area photo and note submitted by a cleaner (or manager/owner) into the shared company workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "siteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "areaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cleanerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cleanerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "cleanerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "submittedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "previewSrc": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "annotations": {
+          "type": "array",
+          "description": "Bounded list (max 40) of normalized annotations on the photo."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["cleaned", "follow-up", "before", "after"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "capturedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "uploadStatus": {
+          "type": "string",
+          "enum": ["local", "uploading", "uploaded", "error"]
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "driveWebViewLink": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "siteId",
+        "areaId",
+        "cleanerId",
+        "cleanerName",
+        "cleanerEmail",
+        "submittedByUid",
+        "fileName",
+        "previewSrc",
+        "annotations",
+        "status",
+        "note",
+        "capturedAt",
+        "uploadStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SentReportLog": {
+      "title": "SentReportLog",
+      "description": "Audit log of daily summary emails sent to clients via Gmail.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "siteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "recipientEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "photoCount": {
+          "type": "number"
+        },
+        "uploadedCount": {
+          "type": "number"
+        },
+        "gmailMessageId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "sentAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "siteId",
+        "clientName",
+        "recipientEmail",
+        "subject",
+        "photoCount",
+        "uploadedCount",
+        "sentAt"
+      ]
+    },
+    "PublicBranding": {
+      "title": "PublicBranding",
+      "description": "Non-PII public company logo and theme settings (default, dark mode, or custom primary/secondary/background colors) displayed on sign-in, app chrome, and client emails.",
+      "type": "object",
+      "properties": {
+        "logoDataUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "colorScheme": {
+          "type": "string",
+          "enum": ["default", "dark", "custom", "teal", "navy", "forest", "burgundy", "copper", "slate"]
+        },
+        "customPrimary": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "customSecondary": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "customBackground": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/branding/{brandingId}": {
+      "schema": { "$ref": "#/entities/PublicBranding" },
+      "description": "Singleton doc 'public' storing owner-chosen logo and theme settings with public read and owner-only write."
+    },
+    "/organization/{orgId}": {
+      "schema": { "$ref": "#/entities/OrganizationConfig" },
+      "description": "Singleton doc 'primary' enforcing one company owner and supporting owner-only transfer."
+    },
+    "/teamManagers/{managerKey}": {
+      "schema": { "$ref": "#/entities/TeamManager" },
+      "description": "Allowlist of managers authorized by the owner to access the Management Dashboard."
+    },
+    "/managers/{managerId}": {
+      "schema": { "$ref": "#/entities/ManagerProfile" },
+      "description": "Personal account configuration and paired Google Drive root folder."
+    },
+    "/sites/{siteId}": {
+      "schema": { "$ref": "#/entities/CleaningSite" },
+      "description": "Cleaning job sites managed by owner and managers, with auto-send summary toggle and time."
+    },
+    "/cleaners/{cleanerId}": {
+      "schema": { "$ref": "#/entities/CleanerMember" },
+      "description": "Cleaner roster records keyed by normalized email so rules can verify active membership in O(1)."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/PhotoSubmission" },
+      "description": "Cleaned-area photos and notes submitted by cleaners, managers, or the owner."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SentReportLog" },
+      "description": "Sent summary email history per job site."
+    }
+  }
+}

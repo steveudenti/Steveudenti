@@ -1,0 +1,6 @@
+{
+  "name": "ClearSweep Field",
+  "description": "Mobile-first cleaning crew app to capture, organize, and annotate cleaned-area photos, upload them to Google Drive, and send end-of-day summary emails via Gmail.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

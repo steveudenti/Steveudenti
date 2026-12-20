@@ -1,0 +1,477 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Primitive Helpers ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isEmailStr(val) {
+      return val is string && val.size() >= 3 && val.size() <= 254 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function emailKey(email) {
+      return email.lower().replace('[^a-z0-9]+', '_');
+    }
+
+    // ---------- Single-Owner & Role Helpers ----------
+    function orgPath() {
+      return /databases/$(database)/documents/organization/primary;
+    }
+
+    function orgExists() {
+      return exists(orgPath());
+    }
+
+    function orgData() {
+      return get(orgPath()).data;
+    }
+
+    function isOrgOwner() {
+      return isVerifiedUser()
+        && orgExists()
+        && (
+          orgData().ownerUid == request.auth.uid
+          || orgData().ownerEmail.lower() == request.auth.token.email.lower()
+        );
+    }
+
+    function isOrgManager() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/teamManagers/$(emailKey(request.auth.token.email)))
+        && get(/databases/$(database)/documents/teamManagers/$(emailKey(request.auth.token.email))).data.active == true;
+    }
+
+    function isStaff() {
+      return isOrgOwner() || isOrgManager();
+    }
+
+    function isOrgCleaner() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/cleaners/$(emailKey(request.auth.token.email)))
+        && get(/databases/$(database)/documents/cleaners/$(emailKey(request.auth.token.email))).data.active == true;
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidOrganization(data) {
+      return data.keys().hasAll(['ownerUid', 'ownerEmail', 'ownerName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerUid', 'ownerEmail', 'ownerName', 'driveRootFolderId',
+          'driveRootFolderUrl', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && isEmailStr(data.ownerEmail)
+        && isBoundedString(data.ownerName, 1, 120)
+        && isOptionalBoundedString(data, 'driveRootFolderId', 128)
+        && isOptionalBoundedString(data, 'driveRootFolderUrl', 512)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeamManager(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'email', 'active', 'addedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'uid', 'name', 'email', 'phone', 'active',
+          'addedByEmail', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isOptionalBoundedString(data, 'uid', 128)
+        && isBoundedString(data.name, 1, 120)
+        && isEmailStr(data.email)
+        && isOptionalBoundedString(data, 'phone', 40)
+        && data.active is bool
+        && isEmailStr(data.addedByEmail)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidManagerProfile(data) {
+      return data.keys().hasAll(['ownerId', 'email', 'displayName', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'email', 'displayName', 'driveRootFolderId', 'driveRootFolderUrl', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isEmailStr(data.email)
+        && isBoundedString(data.displayName, 1, 120)
+        && isOptionalBoundedString(data, 'driveRootFolderId', 128)
+        && isOptionalBoundedString(data, 'driveRootFolderUrl', 512)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOptionalSummaryDays(data) {
+      return !('summaryDays' in data)
+        || (
+          data.summaryDays is list
+          && data.summaryDays.size() <= 7
+          && (data.summaryDays.size() == 0 || data.summaryDays[0] is string)
+          && data.summaryDays.hasOnly(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+        );
+    }
+
+    function isValidSite(data) {
+      return data.keys().hasAll([
+          'ownerId', 'clientName', 'siteAddress', 'clientEmail', 'crewLead',
+          'serviceDate', 'areas', 'dailySummaryEnabled', 'summarySendTime',
+          'summaryTimezone', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'clientName', 'siteAddress', 'clientEmail', 'crewLead',
+          'serviceDate', 'areas', 'dailySummaryEnabled', 'summarySendTime',
+          'summaryTimezone', 'summaryDays', 'driveFolderId', 'driveFolderUrl',
+          'lastSummarySentAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isBoundedString(data.clientName, 1, 140)
+        && isBoundedString(data.siteAddress, 1, 240)
+        && isEmailStr(data.clientEmail)
+        && isBoundedString(data.crewLead, 1, 120)
+        && data.serviceDate is string && data.serviceDate.size() == 10 && data.serviceDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.areas is list && data.areas.size() <= 30
+        && (data.areas.size() == 0 || (data.areas[0] is map && data.areas[0].name is string))
+        && data.dailySummaryEnabled is bool
+        && data.summarySendTime is string && data.summarySendTime.size() == 5 && data.summarySendTime.matches('^([01]\\d|2[0-3]):[0-5]\\d$')
+        && isBoundedString(data.summaryTimezone, 1, 64)
+        && isValidOptionalSummaryDays(data)
+        && isOptionalBoundedString(data, 'driveFolderId', 128)
+        && isOptionalBoundedString(data, 'driveFolderUrl', 512)
+        && isOptionalBoundedString(data, 'lastSummarySentAt', 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCleaner(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'email', 'active', 'assignedSiteIds', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'email', 'phone', 'roleTitle', 'active', 'assignedSiteIds', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isBoundedString(data.name, 1, 120)
+        && isEmailStr(data.email)
+        && isOptionalBoundedString(data, 'phone', 40)
+        && isOptionalBoundedString(data, 'roleTitle', 80)
+        && data.active is bool
+        && data.assignedSiteIds is list && data.assignedSiteIds.size() <= 50
+        && (data.assignedSiteIds.size() == 0 || data.assignedSiteIds[0] is string)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'ownerId', 'siteId', 'areaId', 'cleanerId', 'cleanerName', 'cleanerEmail',
+          'submittedByUid', 'fileName', 'previewSrc', 'annotations', 'status',
+          'note', 'capturedAt', 'uploadStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'siteId', 'areaId', 'cleanerId', 'cleanerName', 'cleanerEmail',
+          'submittedByUid', 'fileName', 'previewSrc', 'annotations', 'status',
+          'note', 'capturedAt', 'uploadStatus', 'driveFileId', 'driveWebViewLink',
+          'reportId', 'archivedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.siteId)
+        && isValidId(data.areaId)
+        && isValidId(data.cleanerId)
+        && isBoundedString(data.cleanerName, 1, 120)
+        && isEmailStr(data.cleanerEmail)
+        && isValidId(data.submittedByUid)
+        && isBoundedString(data.fileName, 1, 180)
+        && data.previewSrc is string && data.previewSrc.size() <= 250000
+        && data.annotations is list && data.annotations.size() <= 40
+        && (data.annotations.size() == 0 || data.annotations[0] is map)
+        && data.status in ['cleaned', 'follow-up', 'before', 'after']
+        && data.note is string && data.note.size() <= 1000
+        && (data.previewSrc.size() >= 1 || data.note.size() >= 1)
+        && isBoundedString(data.capturedAt, 1, 64)
+        && data.uploadStatus in ['local', 'uploading', 'uploaded', 'error']
+        && isOptionalBoundedString(data, 'driveFileId', 128)
+        && isOptionalBoundedString(data, 'driveWebViewLink', 512)
+        && isOptionalBoundedString(data, 'reportId', 128)
+        && isOptionalBoundedString(data, 'archivedAt', 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'ownerId', 'siteId', 'clientName', 'recipientEmail', 'subject',
+          'photoCount', 'uploadedCount', 'sentAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'siteId', 'clientName', 'recipientEmail', 'subject',
+          'photoCount', 'noteCount', 'uploadedCount', 'gmailMessageId', 'sentAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.siteId)
+        && isBoundedString(data.clientName, 1, 140)
+        && isEmailStr(data.recipientEmail)
+        && isBoundedString(data.subject, 1, 240)
+        && data.photoCount is number && data.photoCount >= 0 && data.photoCount <= 10000
+        && (!('noteCount' in data) || (data.noteCount is number && data.noteCount >= 0 && data.noteCount <= 10000))
+        && data.uploadedCount is number && data.uploadedCount >= 0 && data.uploadedCount <= 10000
+        && isOptionalBoundedString(data, 'gmailMessageId', 128)
+        && data.sentAt is timestamp;
+    }
+
+    function isOptionalHexColor(data, key) {
+      return !(key in data) || (data[key] is string && data[key].size() == 7 && data[key].matches('^#[0-9a-fA-F]{6}$'));
+    }
+
+    function isValidBranding(data) {
+      return data.keys().hasOnly([
+          'logoDataUrl', 'colorScheme', 'customPrimary', 'customSecondary',
+          'customBackground', 'updatedAt'
+        ])
+        && isOptionalBoundedString(data, 'logoDataUrl', 200000)
+        && (!('colorScheme' in data) || data.colorScheme in [
+          'default', 'dark', 'custom', 'teal', 'navy', 'forest', 'burgundy', 'copper', 'slate'
+        ])
+        && isOptionalHexColor(data, 'customPrimary')
+        && isOptionalHexColor(data, 'customSecondary')
+        && isOptionalHexColor(data, 'customBackground')
+        && data.updatedAt == request.time;
+    }
+
+    // ---------- Collections ----------
+    match /branding/{brandingId} {
+      // Non-PII public company logo & color scheme so the login screen matches brand before sign-in.
+      allow get: if brandingId == 'public';
+      allow list: if false;
+      allow create, update: if brandingId == 'public'
+        && isOrgOwner()
+        && isValidBranding(incoming());
+      allow delete: if brandingId == 'public' && isOrgOwner();
+    }
+
+    match /organization/{orgId} {
+      // Single-owner singleton document. Only the very first verified user can create it.
+      allow get: if orgId == 'primary' && isVerifiedUser();
+      allow list: if false;
+      allow create: if orgId == 'primary'
+        && isVerifiedUser()
+        && !orgExists()
+        && isValidOrganization(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().ownerEmail.lower() == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if orgId == 'primary'
+        && isOrgOwner()
+        && isValidOrganization(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Update owner name or Drive root folder without changing owner
+          (incoming().ownerEmail == existing().ownerEmail
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerName', 'driveRootFolderId', 'driveRootFolderUrl', 'updatedAt'
+            ]))
+          ||
+          // Bind UID on first sign-in after receiving transferred ownership
+          (incoming().ownerEmail == existing().ownerEmail
+            && existing().ownerEmail.lower() == request.auth.token.email.lower()
+            && incoming().ownerUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerUid', 'ownerName', 'updatedAt'
+            ]))
+          ||
+          // Transfer ownership exclusively to an existing active manager
+          (incoming().ownerEmail.lower() != existing().ownerEmail.lower()
+            && exists(/databases/$(database)/documents/teamManagers/$(emailKey(incoming().ownerEmail)))
+            && get(/databases/$(database)/documents/teamManagers/$(emailKey(incoming().ownerEmail))).data.active == true
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerUid', 'ownerEmail', 'ownerName', 'updatedAt'
+            ]))
+        );
+      allow delete: if false;
+    }
+
+    match /teamManagers/{managerKey} {
+      allow get: if isValidId(managerKey)
+        && (isStaff() || (isVerifiedUser() && managerKey == emailKey(request.auth.token.email)));
+      allow list: if isStaff();
+      allow create: if isValidId(managerKey)
+        && isOrgOwner()
+        && isValidTeamManager(incoming())
+        && managerKey == emailKey(incoming().email)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(managerKey)
+        && isValidTeamManager(incoming())
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOrgOwner()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerId', 'uid', 'name', 'phone', 'active', 'addedByEmail', 'updatedAt'
+            ]))
+          ||
+          (isVerifiedUser()
+            && managerKey == emailKey(request.auth.token.email)
+            && existing().active == true
+            && incoming().uid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'updatedAt']))
+        );
+      allow delete: if isValidId(managerKey) && isOrgOwner();
+    }
+
+    match /managers/{managerId} {
+      allow get: if isValidId(managerId) && isStaff() && managerId == request.auth.uid;
+      allow list: if false;
+      allow create: if isValidId(managerId)
+        && isStaff()
+        && isValidManagerProfile(incoming())
+        && incoming().ownerId == request.auth.uid
+        && managerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(managerId)
+        && isStaff()
+        && managerId == request.auth.uid
+        && isValidManagerProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'driveRootFolderId', 'driveRootFolderUrl', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /sites/{siteId} {
+      allow get: if isValidId(siteId) && (isStaff() || isOrgCleaner());
+      allow list: if isStaff() || isOrgCleaner();
+      allow create: if isValidId(siteId)
+        && isStaff()
+        && isValidSite(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(siteId)
+        && isStaff()
+        && isValidSite(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'clientName', 'siteAddress', 'clientEmail', 'crewLead', 'serviceDate',
+          'areas', 'dailySummaryEnabled', 'summarySendTime', 'summaryTimezone',
+          'summaryDays', 'driveFolderId', 'driveFolderUrl', 'lastSummarySentAt',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(siteId) && isStaff();
+    }
+
+    match /cleaners/{cleanerId} {
+      allow get: if isValidId(cleanerId)
+        && (isStaff() || (isVerifiedUser() && cleanerId == emailKey(request.auth.token.email)));
+      allow list: if isStaff();
+      allow create: if isValidId(cleanerId)
+        && isStaff()
+        && isValidCleaner(incoming())
+        && cleanerId == emailKey(incoming().email)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(cleanerId)
+        && isStaff()
+        && isValidCleaner(incoming())
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'phone', 'roleTitle', 'active', 'assignedSiteIds', 'updatedAt'
+        ]);
+      allow delete: if isValidId(cleanerId) && isStaff();
+    }
+
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId)
+        && (isStaff() || (isOrgCleaner() && existing().submittedByUid == request.auth.uid));
+      allow list: if isStaff()
+        || (isOrgCleaner() && existing().submittedByUid == request.auth.uid);
+      allow create: if isValidId(submissionId)
+        && isVerifiedUser()
+        && isValidSubmission(incoming())
+        && incoming().submittedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/sites/$(incoming().siteId))
+        && (isStaff() || isOrgCleaner());
+      allow update: if isValidId(submissionId)
+        && isVerifiedUser()
+        && isValidSubmission(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().siteId == existing().siteId
+        && incoming().submittedByUid == existing().submittedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isStaff()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'areaId', 'fileName', 'previewSrc', 'annotations', 'status', 'note',
+              'uploadStatus', 'driveFileId', 'driveWebViewLink', 'reportId',
+              'archivedAt', 'updatedAt'
+            ]))
+          ||
+          (isOrgCleaner()
+            && existing().submittedByUid == request.auth.uid
+            && existing().uploadStatus == 'local'
+            && incoming().uploadStatus == 'local'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'areaId', 'previewSrc', 'annotations', 'status', 'note', 'updatedAt'
+            ]))
+        );
+      allow delete: if isValidId(submissionId)
+        && (
+          isStaff()
+          || (isOrgCleaner()
+            && existing().submittedByUid == request.auth.uid
+            && (!('reportId' in existing()) || existing().reportId == '')
+            && (!('archivedAt' in existing()) || existing().archivedAt == ''))
+        );
+    }
+
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(reportId)
+        && isStaff()
+        && isValidReport(incoming())
+        && incoming().sentAt == request.time
+        && exists(/databases/$(database)/documents/sites/$(incoming().siteId));
+      allow update: if false;
+      allow delete: if isValidId(reportId) && isStaff();
+    }
+  }
+}
